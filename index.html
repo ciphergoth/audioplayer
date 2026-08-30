@@ -48,8 +48,8 @@
 </div>
 
 <p id="about"><small>Plays an audio file from a URL with speed controls.
-  Put the URL after <code>#</code>, for example
-  <code>…/#https://example.com/talk.mp3</code>.</small></p>
+  Give it the URL, and optionally a title, as form fields after <code>#</code>:
+  <code>…/#url=https%3A%2F%2Fexample.com%2Ftalk.mp3&amp;title=My%20talk</code>.</small></p>
 
 <script>
 const audio = document.getElementById('audio');
@@ -84,10 +84,10 @@ function skip(seconds) {
   audio.currentTime = Math.max(0, audio.currentTime + seconds);
 }
 
-function load(url) {
+function load(url, givenTitle) {
   audio.src = url;
-  const name = decodeURIComponent(new URL(url).pathname.split('/').pop());
-  title.textContent = name || url;
+  const filename = decodeURIComponent(new URL(url).pathname.split('/').pop());
+  title.textContent = givenTitle || filename || url;
   document.title = title.textContent;
   player.hidden = false;
   about.hidden = true;
@@ -96,9 +96,10 @@ function load(url) {
 function fromHash() {
   // new URL(...).hash rather than location.hash: the latter is decoded
   // inconsistently across browsers, and we want the fragment verbatim.
-  const hash = new URL(location.href).hash.slice(1);
-  if (hash) {
-    load(hash);
+  const params = new URLSearchParams(new URL(location.href).hash.slice(1));
+  const url = params.get('url');
+  if (url) {
+    load(url, params.get('title'));
   } else {
     player.hidden = true;
     about.hidden = false;

@@ -6,11 +6,14 @@ no speed setting.
 
 ## Usage
 
-Put the audio URL after `#`:
+The audio URL, and optionally a title, go after `#` as form-encoded fields:
 
 ```
-https://<host>/audioplayer/#https://example.com/talk.mp3
+https://<host>/audioplayer/#url=https%3A%2F%2Fexample.com%2Ftalk.mp3&title=My%20talk
 ```
+
+Without a title the page shows the file's name. Keeping everything in the
+fragment means neither reaches the server hosting the page.
 
 Controls: play/pause and seek via the browser's native player, skip
 buttons for ±10 and ±30 seconds, a speed slider from 0.5× to 3×, preset
