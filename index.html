@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio player</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+  body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+  h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  audio { width: 100%; }
+  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
+  button { font: inherit; padding: .4rem .8rem; }
+  button[aria-pressed="true"] { font-weight: bold; outline: 2px solid currentColor; }
+  input[type=range] { flex: 1; min-width: 10rem; }
+  input[type=url] { flex: 1; font: inherit; padding: .4rem; }
+  #rate { font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
+  kbd { font-family: monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 .3ch; }
+  small { opacity: .7; }
+</style>
+</head>
+<body>
+<h1 id="title">Audio player</h1>
+
+<form id="urlform" class="row" hidden>
+  <input type="url" id="url" placeholder="https://example.com/talk.mp3" required autofocus>
+  <button type="submit">Play</button>
+</form>
+
+<div id="player" hidden>
+  <audio id="audio" controls preload="metadata"></audio>
+
+  <div class="row">
+    <button type="button" data-skip="-30">−30s</button>
+    <button type="button" data-skip="-10">−10s</button>
+    <button type="button" data-skip="10">+10s</button>
+    <button type="button" data-skip="30">+30s</button>
+  </div>
+
+  <div class="row">
+    <label for="slider">Speed</label>
+    <input type="range" id="slider" min="0.5" max="3" step="0.05" value="1">
+    <span id="rate"></span>
+  </div>
+
+  <div class="row" id="presets"></div>
+
+  <label><input type="checkbox" id="pitch" checked> Preserve pitch</label>
+
+  <p><small>Keyboard: <kbd>space</kbd> play/pause,
+    <kbd>←</kbd> <kbd>→</kbd> skip 10s,
+    <kbd>[</kbd> <kbd>]</kbd> speed,
+    <kbd>0</kbd>…<kbd>9</kbd> jump to 0%…90%.</small></p>
+</div>
+
+<p id="about"><small>Plays an audio file from a URL with speed controls.
+  Put the URL after <code>#</code>, for example
+  <code>…/#https://example.com/talk.mp3</code>.</small></p>
+
+<script>
+const audio = document.getElementById('audio');
+const slider = document.getElementById('slider');
+const rateEl = document.getElementById('rate');
+const pitch = document.getElementById('pitch');
+const title = document.getElementById('title');
+const form = document.getElementById('urlform');
+const urlInput = document.getElementById('url');
+const player = document.getElementById('player');
+const about = document.getElementById('about');
+const presets = document.getElementById('presets');
+
+const MIN = 0.5, MAX = 3, STEP = 0.05;
+const PRESETS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+
+function format(r) {
+  return r.toFixed(2).replace(/\.?0+$/, '') + '×';
+}
+
+function setRate(r) {
+  r = Math.min(MAX, Math.max(MIN, Math.round(r / STEP) * STEP));
+  audio.defaultPlaybackRate = r;
+  audio.playbackRate = r;
+  slider.value = r;
+  rateEl.textContent = format(r);
+  for (const b of presets.children) {
+    b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === r));
+  }
+  localStorage.setItem('rate', r);
+}
+
+function skip(seconds) {
+  audio.currentTime = Math.max(0, audio.currentTime + seconds);
+}
+
+function load(url) {
+  audio.src = url;
+  const name = decodeURIComponent(new URL(url).pathname.split('/').pop());
+  title.textContent = name || url;
+  document.title = title.textContent;
+  player.hidden = false;
+  form.hidden = true;
+  about.hidden = true;
+}
+
+function fromHash() {
+  // new URL(...).hash rather than location.hash: the latter is decoded
+  // inconsistently across browsers, and we want the fragment verbatim.
+  const hash = new URL(location.href).hash.slice(1);
+  if (hash) {
+    load(hash);
+  } else {
+    player.hidden = true;
+    form.hidden = false;
+    about.hidden = false;
+  }
+}
+
+for (const r of PRESETS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = format(r);
+  b.dataset.rate = r;
+  b.addEventListener('click', () => setRate(r));
+  presets.append(b);
+}
+
+for (const b of document.querySelectorAll('[data-skip]')) {
+  b.addEventListener('click', () => skip(Number(b.dataset.skip)));
+}
+
+slider.addEventListener('input', () => setRate(Number(slider.value)));
+pitch.addEventListener('change', () => { audio.preservesPitch = pitch.checked; });
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  location.hash = urlInput.value;
+});
+window.addEventListener('hashchange', fromHash);
+
+document.addEventListener('keydown', e => {
+  if (player.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+  // Let focused controls keep their own keyboard behaviour.
+  if (e.target.matches('input, textarea, audio')) return;
+  if (e.key === ' ' && e.target.matches('button')) return;
+  switch (e.key) {
+    case ' ': audio.paused ? audio.play() : audio.pause(); break;
+    case 'ArrowLeft': skip(-10); break;
+    case 'ArrowRight': skip(10); break;
+    case '[': setRate(audio.playbackRate - 0.25); break;
+    case ']': setRate(audio.playbackRate + 0.25); break;
+    default:
+      if (/^[0-9]$/.test(e.key) && audio.duration) {
+        audio.currentTime = audio.duration * Number(e.key) / 10;
+        break;
+      }
+      return;
+  }
+  e.preventDefault();
+});
+
+setRate(Number(localStorage.getItem('rate')) || 1);
+fromHash();
+</script>
+</body>
+</html>
