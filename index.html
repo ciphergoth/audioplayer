@@ -13,7 +13,6 @@
   button { font: inherit; padding: .4rem .8rem; }
   button[aria-pressed="true"] { font-weight: bold; outline: 2px solid currentColor; }
   input[type=range] { flex: 1; min-width: 10rem; }
-  input[type=url] { flex: 1; font: inherit; padding: .4rem; }
   #rate { font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
   kbd { font-family: monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 .3ch; }
   small { opacity: .7; }
@@ -21,11 +20,6 @@
 </head>
 <body>
 <h1 id="title">Audio player</h1>
-
-<form id="urlform" class="row" hidden>
-  <input type="url" id="url" placeholder="https://example.com/talk.mp3" required autofocus>
-  <button type="submit">Play</button>
-</form>
 
 <div id="player" hidden>
   <audio id="audio" controls preload="metadata"></audio>
@@ -63,8 +57,6 @@ const slider = document.getElementById('slider');
 const rateEl = document.getElementById('rate');
 const pitch = document.getElementById('pitch');
 const title = document.getElementById('title');
-const form = document.getElementById('urlform');
-const urlInput = document.getElementById('url');
 const player = document.getElementById('player');
 const about = document.getElementById('about');
 const presets = document.getElementById('presets');
@@ -98,7 +90,6 @@ function load(url) {
   title.textContent = name || url;
   document.title = title.textContent;
   player.hidden = false;
-  form.hidden = true;
   about.hidden = true;
 }
 
@@ -110,7 +101,6 @@ function fromHash() {
     load(hash);
   } else {
     player.hidden = true;
-    form.hidden = false;
     about.hidden = false;
   }
 }
@@ -131,10 +121,6 @@ for (const b of document.querySelectorAll('[data-skip]')) {
 slider.addEventListener('input', () => setRate(Number(slider.value)));
 pitch.addEventListener('change', () => { audio.preservesPitch = pitch.checked; });
 
-form.addEventListener('submit', e => {
-  e.preventDefault();
-  location.hash = urlInput.value;
-});
 window.addEventListener('hashchange', fromHash);
 
 document.addEventListener('keydown', e => {

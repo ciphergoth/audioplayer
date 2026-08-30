@@ -12,8 +12,6 @@ Put the audio URL after `#`:
 https://<host>/audioplayer/#https://example.com/talk.mp3
 ```
 
-Opening the page with no fragment shows a box to paste a URL into.
-
 Controls: play/pause and seek via the browser's native player, skip
 buttons for ±10 and ±30 seconds, a speed slider from 0.5× to 3×, preset
 speed buttons, and a pitch-preservation toggle. The chosen speed is
