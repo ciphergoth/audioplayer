@@ -17,13 +17,14 @@ fragment means neither reaches the server hosting the page. The older form,
 the bare URL after `#`, still works.
 
 Controls: play/pause and seek via the browser's native player, skip
-buttons for ±10 and ±30 seconds, a speed slider from 0.5× to 3×, preset
-speed buttons, and a pitch-preservation toggle. The chosen speed is
-remembered in the browser.
+buttons for 5 and 30 seconds either way, a speed slider from 0.5× to 3×,
+and a pitch-preservation toggle. The chosen speed is remembered in the
+browser, so a listener sets it once.
 
-Keyboard: space plays and pauses, left and right arrows skip 10 seconds,
-`[` and `]` change speed by 0.25, and the digits 0 to 9 jump to that tenth
-of the file.
+Keyboard: space plays and pauses, left and right arrows skip 5 seconds, or
+30 with shift, and `[` and `]` change speed by 0.1. The hints are shown on
+devices with a mouse or trackpad, and on any device once a key is pressed,
+since nothing tells a page whether a keyboard is attached.
 
 ## Hosting
 

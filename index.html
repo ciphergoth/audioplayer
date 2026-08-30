@@ -5,51 +5,232 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio player</title>
 <style>
-  :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
-  body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
-  h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
-  audio { width: 100%; }
-  .row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: 1rem 0; }
-  button { font: inherit; padding: .4rem .8rem; }
-  button[aria-pressed="true"] { font-weight: bold; outline: 2px solid currentColor; }
-  input[type=range] { flex: 1; min-width: 10rem; }
-  #rate { font-variant-numeric: tabular-nums; min-width: 5ch; text-align: right; }
-  kbd { font-family: monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 .3ch; }
-  small { opacity: .7; }
+  :root {
+    color-scheme: light dark;
+    --bg: #eef0f4;
+    --card: #ffffff;
+    --text: #15171c;
+    --muted: #6b7280;
+    --line: #dfe3ea;
+    --accent: #4f46e5;
+    --accent-ink: #ffffff;
+    --button: #f6f7f9;
+    --button-hover: #eceef2;
+    --shadow: 0 10px 30px rgba(20, 24, 40, .10), 0 1px 3px rgba(20, 24, 40, .08);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1014;
+      --card: #181b22;
+      --text: #e7e9ee;
+      --muted: #8b919e;
+      --line: #2a2f3a;
+      --accent: #8b87ff;
+      --accent-ink: #0e1014;
+      --button: #222632;
+      --button-hover: #2b3040;
+      --shadow: 0 10px 30px rgba(0, 0, 0, .5);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    line-height: 1.45;
+    accent-color: var(--accent);
+  }
+  main {
+    width: 100%;
+    max-width: 34rem;
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    padding: 1.75rem 1.75rem 1.5rem;
+  }
+
+  header { margin-bottom: 1.25rem; }
+  h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  #filename {
+    margin: .25rem 0 0;
+    font-size: .85rem;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  audio { width: 100%; display: block; }
+
+  .skips {
+    display: flex;
+    justify-content: center;
+    gap: .5rem;
+    margin: 1.25rem 0 1.75rem;
+  }
+  .skips button {
+    font: inherit;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--text);
+    background: var(--button);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: .55rem 1rem;
+    min-width: 4.5rem;
+    cursor: pointer;
+    transition: background .12s, transform .06s;
+  }
+  .skips button:hover { background: var(--button-hover); }
+  .skips button:active { transform: scale(.97); }
+
+  .speed { text-align: center; }
+  .speed label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 600;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  #rate {
+    display: block;
+    font-size: 2.6rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    margin: .15rem 0 .75rem;
+  }
+
+  /* Slider: a filled track up to the thumb, via --pct set from script */
+  input[type=range] {
+    --pct: 20%;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type=range]:focus-visible { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 3px;
+    background: linear-gradient(to right, var(--accent) var(--pct), var(--line) var(--pct));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px; height: 24px;
+    margin-top: -9px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--card);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+  }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+  input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--line); }
+  input[type=range]::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--accent); }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid var(--card);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+  }
+  input[type=range]:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+  .ticks {
+    position: relative;
+    height: 1.2rem;
+    margin: 0 12px;          /* half the thumb, so labels sit under thumb centres */
+    font-size: .75rem;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .ticks span { position: absolute; transform: translateX(-50%); }
+
+  footer {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: .75rem 1rem;
+    font-size: .85rem;
+    color: var(--muted);
+  }
+  footer label { display: inline-flex; align-items: center; gap: .45rem; color: var(--text); cursor: pointer; }
+  footer input[type=checkbox] { width: 1.05rem; height: 1.05rem; margin: 0; }
+  #keys { display: flex; flex-wrap: wrap; gap: .35rem .9rem; }
+  #keys span { white-space: nowrap; }
+  kbd {
+    font: inherit;
+    font-size: .78rem;
+    padding: .05rem .4rem;
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: var(--button);
+    color: var(--text);
+  }
+
+  #about { margin: 0; color: var(--muted); font-size: .95rem; }
+  #about code { font-size: .85em; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-<h1 id="title">Audio player</h1>
+<main>
+  <div id="player" hidden>
+    <header>
+      <h1 id="title"></h1>
+      <p id="filename"></p>
+    </header>
 
-<div id="player" hidden>
-  <audio id="audio" controls preload="metadata"></audio>
+    <audio id="audio" controls preload="metadata"></audio>
 
-  <div class="row">
-    <button type="button" data-skip="-30">−30s</button>
-    <button type="button" data-skip="-10">−10s</button>
-    <button type="button" data-skip="10">+10s</button>
-    <button type="button" data-skip="30">+30s</button>
+    <div class="skips">
+      <button type="button" data-skip="-30">−30s</button>
+      <button type="button" data-skip="-5">−5s</button>
+      <button type="button" data-skip="5">+5s</button>
+      <button type="button" data-skip="30">+30s</button>
+    </div>
+
+    <div class="speed">
+      <label for="slider">Speed</label>
+      <output id="rate" for="slider"></output>
+      <input type="range" id="slider" min="0.5" max="3" step="0.05" value="1">
+      <div class="ticks" id="ticks"></div>
+    </div>
+
+    <footer>
+      <label><input type="checkbox" id="pitch" checked> Preserve pitch</label>
+      <div id="keys" hidden>
+        <span><kbd>space</kbd> play</span>
+        <span><kbd>←</kbd> <kbd>→</kbd> 5s</span>
+        <span><kbd>⇧</kbd> <kbd>←</kbd> <kbd>→</kbd> 30s</span>
+        <span><kbd>[</kbd> <kbd>]</kbd> speed</span>
+      </div>
+    </footer>
   </div>
 
-  <div class="row">
-    <label for="slider">Speed</label>
-    <input type="range" id="slider" min="0.5" max="3" step="0.05" value="1">
-    <span id="rate"></span>
-  </div>
-
-  <div class="row" id="presets"></div>
-
-  <label><input type="checkbox" id="pitch" checked> Preserve pitch</label>
-
-  <p><small>Keyboard: <kbd>space</kbd> play/pause,
-    <kbd>←</kbd> <kbd>→</kbd> skip 10s,
-    <kbd>[</kbd> <kbd>]</kbd> speed,
-    <kbd>0</kbd>…<kbd>9</kbd> jump to 0%…90%.</small></p>
-</div>
-
-<p id="about"><small>Plays an audio file from a URL with speed controls.
-  Give it the URL, and optionally a title, as form fields after <code>#</code>:
-  <code>…/#url=https%3A%2F%2Fexample.com%2Ftalk.mp3&amp;title=My%20talk</code>.</small></p>
+  <p id="about">Plays an audio file from a URL with speed controls.
+    Give it the URL, and optionally a title, as form fields after <code>#</code>:
+    <code>…/#url=https%3A%2F%2Fexample.com%2Ftalk.mp3&amp;title=My%20talk</code>.</p>
+</main>
 
 <script>
 const audio = document.getElementById('audio');
@@ -57,12 +238,13 @@ const slider = document.getElementById('slider');
 const rateEl = document.getElementById('rate');
 const pitch = document.getElementById('pitch');
 const title = document.getElementById('title');
+const filenameEl = document.getElementById('filename');
 const player = document.getElementById('player');
 const about = document.getElementById('about');
-const presets = document.getElementById('presets');
+const keys = document.getElementById('keys');
+const ticks = document.getElementById('ticks');
 
 const MIN = 0.5, MAX = 3, STEP = 0.05;
-const PRESETS = [0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 function format(r) {
   return r.toFixed(2).replace(/\.?0+$/, '') + '×';
@@ -73,10 +255,8 @@ function setRate(r) {
   audio.defaultPlaybackRate = r;
   audio.playbackRate = r;
   slider.value = r;
+  slider.style.setProperty('--pct', ((r - MIN) / (MAX - MIN) * 100) + '%');
   rateEl.textContent = format(r);
-  for (const b of presets.children) {
-    b.setAttribute('aria-pressed', String(Number(b.dataset.rate) === r));
-  }
   localStorage.setItem('rate', r);
 }
 
@@ -89,6 +269,9 @@ function load(url, givenTitle) {
   const filename = decodeURIComponent(new URL(url).pathname.split('/').pop());
   title.textContent = givenTitle || filename || url;
   document.title = title.textContent;
+  // The filename is worth a line of its own only when the title isn't it
+  filenameEl.textContent = givenTitle && filename ? filename : '';
+  filenameEl.hidden = !filenameEl.textContent;
   player.hidden = false;
   about.hidden = true;
 }
@@ -108,13 +291,11 @@ function fromHash() {
   }
 }
 
-for (const r of PRESETS) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = format(r);
-  b.dataset.rate = r;
-  b.addEventListener('click', () => setRate(r));
-  presets.append(b);
+for (const v of [0.5, 1, 1.5, 2, 2.5, 3]) {
+  const t = document.createElement('span');
+  t.textContent = format(v);
+  t.style.left = ((v - MIN) / (MAX - MIN) * 100) + '%';
+  ticks.append(t);
 }
 
 for (const b of document.querySelectorAll('[data-skip]')) {
@@ -123,26 +304,26 @@ for (const b of document.querySelectorAll('[data-skip]')) {
 
 slider.addEventListener('input', () => setRate(Number(slider.value)));
 pitch.addEventListener('change', () => { audio.preservesPitch = pitch.checked; });
-
 window.addEventListener('hashchange', fromHash);
 
+// No API says whether a keyboard is attached. A fine pointer that can
+// hover is the usual sign of a desktop or laptop; failing that, the first
+// keystroke settles it.
+keys.hidden = !matchMedia('(hover: hover) and (pointer: fine)').matches;
+
 document.addEventListener('keydown', e => {
+  keys.hidden = false;
   if (player.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
   // Let focused controls keep their own keyboard behaviour.
   if (e.target.matches('input, textarea, audio')) return;
   if (e.key === ' ' && e.target.matches('button')) return;
   switch (e.key) {
     case ' ': audio.paused ? audio.play() : audio.pause(); break;
-    case 'ArrowLeft': skip(-10); break;
-    case 'ArrowRight': skip(10); break;
-    case '[': setRate(audio.playbackRate - 0.25); break;
-    case ']': setRate(audio.playbackRate + 0.25); break;
-    default:
-      if (/^[0-9]$/.test(e.key) && audio.duration) {
-        audio.currentTime = audio.duration * Number(e.key) / 10;
-        break;
-      }
-      return;
+    case 'ArrowLeft': skip(e.shiftKey ? -30 : -5); break;
+    case 'ArrowRight': skip(e.shiftKey ? 30 : 5); break;
+    case '[': setRate(audio.playbackRate - 0.1); break;
+    case ']': setRate(audio.playbackRate + 0.1); break;
+    default: return;
   }
   e.preventDefault();
 });
