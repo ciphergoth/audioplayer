@@ -38,3 +38,7 @@ audio host because the page uses only the audio element.
 Open `index.html` in a browser. A local file can be tested with a local
 HTTP server such as `python3 -m http.server`, since `file:` pages cannot
 load `file:` audio in most browsers.
+
+## License
+
+MIT, see `LICENSE`.
