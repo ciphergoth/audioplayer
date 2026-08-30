@@ -13,7 +13,8 @@ https://<host>/audioplayer/#url=https%3A%2F%2Fexample.com%2Ftalk.mp3&title=My%20
 ```
 
 Without a title the page shows the file's name. Keeping everything in the
-fragment means neither reaches the server hosting the page.
+fragment means neither reaches the server hosting the page. The older form,
+the bare URL after `#`, still works.
 
 Controls: play/pause and seek via the browser's native player, skip
 buttons for ±10 and ±30 seconds, a speed slider from 0.5× to 3×, preset

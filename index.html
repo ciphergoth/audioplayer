@@ -96,7 +96,9 @@ function load(url, givenTitle) {
 function fromHash() {
   // new URL(...).hash rather than location.hash: the latter is decoded
   // inconsistently across browsers, and we want the fragment verbatim.
-  const params = new URLSearchParams(new URL(location.href).hash.slice(1));
+  const hash = new URL(location.href).hash.slice(1);
+  // Links posted before titles existed carry the bare URL
+  const params = hash.startsWith('http') ? new URLSearchParams({url: hash}) : new URLSearchParams(hash);
   const url = params.get('url');
   if (url) {
     load(url, params.get('title'));
